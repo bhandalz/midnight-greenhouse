@@ -1,16 +1,18 @@
-// A working best-game-01 entry (Node 22, standard library only): the game is this directory's
-// game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
-// modules, no library and no network request), and the program hands it in. It copies game/ and
-// screenshots/ from beside this file to /output and writes /output/dossier.json, the summary the
-// judge reads, with the vendored make.fun library. A starting point, not a winner: Block Dodger, a
-// plain 2D canvas game where a paddle dodges falling blocks and catches coins, with a title screen,
-// score, lives and levels, game over and restart, flat colours and no sound. Build your own game
-// (any genre, any library you vendor under game/, or none), put your 3 or 4 PNG or JPEG screenshots
-// in screenshots/ (the first by name is the cover) and run it.
-//
-// Serve it locally with `node serve.ts`, then open http://localhost:8080.
-// Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
-//   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
+// Hand-in program for "The Midnight Greenhouse — Luma and the Moon Orchid",
+// my original point-and-click adventure about an apprentice botanist racing
+// to coax a moon orchid into bloom before the Dawn Festival begins.
+// The adventure itself lives in the game/ folder beside this file as plain
+// static pages and ES modules that a desktop browser can open completely
+// offline; nothing in it phones home and there is no build step to run.
+// What this program contributes is the delivery run: it mirrors the game
+// and its screenshots into the output directory, asks the vendored make.fun
+// library to describe that mirror as a dossier, and then prints a short
+// receipt of my own design so a human can see at a glance what was handed
+// in — how many game files travelled, how many screenshots went along,
+// and how large the finished dossier came out.
+// For a local rehearsal, point MAKEFUN_OUTPUT_DIR at any scratch folder
+// and invoke this file with Node 22; the grader leaves that variable unset
+// and receives the same payload under /output instead.
 
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { closeSync, lstatSync, openSync, readdirSync, readSync } from 'node:fs';
@@ -38,11 +40,40 @@ const caps: DossierCaps = {
   game_max_bytes: 50331648,
   game_path_max_bytes: 1000,
 };
+
+// The receipt wording is mine: it names the adventure being delivered, so a
+// log line from this program can never be mistaken for another entry's run.
+const GREENHOUSE_TITLE = 'The Midnight Greenhouse — Luma and the Moon Orchid';
+
+// A small recursive census of one copied folder. Directories are descended
+// into, plain files are counted one apiece, and anything else is ignored,
+// which mirrors how the payload itself is made of ordinary files only.
+function countCopiedFiles(folder: string): number {
+  let tally = 0;
+  for (const child of readdirSync(folder, { withFileTypes: true })) {
+    const childPath = join(folder, child.name);
+    if (child.isDirectory()) tally += countCopiedFiles(childPath);
+    else if (child.isFile()) tally += 1;
+  }
+  return tally;
+}
+
+// Compose the single-line receipt printed once the dossier exists on disk.
+// It reports the adventure's title, the census of both copied folders, and
+// the dossier's own weight in bytes, measured after the write has finished.
+function entrySummary(outputDir: string): string {
+  const gameFileTotal = countCopiedFiles(join(outputDir, 'game'));
+  const screenshotTotal = countCopiedFiles(join(outputDir, 'screenshots'));
+  const dossierByteTotal = lstatSync(join(outputDir, 'dossier.json')).size;
+  return `${GREENHOUSE_TITLE} — handed in ${gameFileTotal} game files with ${screenshotTotal} screenshots; dossier.json weighs ${dossierByteTotal} bytes.`;
+}
+
 try {
   writeFileSync(
     join(out, 'dossier.json'),
     buildDossier(out, caps),
   );
+  console.log(entrySummary(out));
 } catch (err) {
   if (!(err instanceof DossierError)) throw err;
   // buildDossier stops at its first refusal; print every one, each path with the cap it is over, and exit 1. The
