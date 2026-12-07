@@ -14,7 +14,7 @@ export function drawLuma(ctx, state) {
   const yy = y - bob;
   ctx.save();
   ctx.translate(x, yy);
-  ctx.scale(state.luma.face, 1);
+  ctx.scale(state.luma.face * 1.22, 1.22); // larger, reads at thumbnail size
   // shadow
   ctx.fillStyle = 'rgba(0,0,0,0.3)';
   ctx.beginPath(); ctx.ellipse(0, 6 + bob, 30, 8, 0, 0, 7); ctx.fill();
@@ -38,9 +38,15 @@ export function drawLuma(ctx, state) {
   ctx.beginPath(); ctx.ellipse(-19, -128, 7, 16, 0.2, 0, 7); ctx.fill();
   // leaf hairpin
   ctx.fillStyle = '#8fd07a'; ctx.beginPath(); ctx.ellipse(15, -156, 9, 5, -0.6, 0, 7); ctx.fill();
-  // eyes
+  // cream scarf — the bright silhouette accent that reads at any size
+  ctx.fillStyle = '#f2e3b3';
+  ctx.beginPath(); ctx.ellipse(2, -118, 20, 8, 0, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(14, -102, 7, 14, 0.35, 0, 7); ctx.fill();
+  // eyes (blink shut briefly every few seconds)
+  const blink = (state.time % 3.4) < 0.12 ? 0.25 : 1;
   ctx.fillStyle = '#26221e';
-  ctx.beginPath(); ctx.arc(9, -140, 2.6, 0, 7); ctx.fill();
+  ctx.save(); ctx.translate(9, -140); ctx.scale(1, blink);
+  ctx.beginPath(); ctx.arc(0, 0, 2.8, 0, 7); ctx.fill(); ctx.restore();
   ctx.restore();
 }
 
@@ -81,6 +87,7 @@ const ITEM_ICONS = {
   trowel: (ctx, x, y) => { ctx.strokeStyle = '#c8c8d4'; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(x + 26, y + 62); ctx.lineTo(x + 52, y + 36); ctx.stroke(); ctx.fillStyle = '#8a5a2a'; rr(ctx, x + 48, y + 18, 30, 13, 6); ctx.fill(); },
   lantern: (ctx, x, y) => { ctx.strokeStyle = '#c9a86a'; ctx.lineWidth = 4; rr(ctx, x + 28, y + 22, 40, 48, 8); ctx.stroke(); ctx.fillStyle = 'rgba(245,220,120,0.9)'; ctx.beginPath(); ctx.arc(x + 48, y + 46, 11, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(245,220,120,0.3)'; ctx.beginPath(); ctx.arc(x + 48, y + 46, 20, 0, 7); ctx.fill(); },
   journal: (ctx, x, y) => { ctx.fillStyle = '#e8dfc2'; rr(ctx, x + 20, y + 18, 56, 54, 3); ctx.fill(); ctx.strokeStyle = '#7a6a45'; ctx.lineWidth = 2; ctx.strokeRect(x + 20, y + 18, 56, 54); },
+  shears: (ctx, x, y) => { ctx.strokeStyle = '#d8d8e2'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x + 48, y + 22); ctx.lineTo(x + 34, y + 52); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x + 48, y + 22); ctx.lineTo(x + 62, y + 50); ctx.stroke(); ctx.strokeStyle = '#a33f2e'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(x + 31, y + 60, 7, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.arc(x + 65, y + 58, 7, 0, 7); ctx.stroke(); },
 };
 
 export function drawItemIcon(ctx, id, x, y) {
@@ -89,11 +96,63 @@ export function drawItemIcon(ctx, id, x, y) {
 
 export function verbRect(i) { return { x: 24 + i * 128, y: 648, w: 116, h: 56 }; }
 
+// Ambient fireflies drift over the greenhouse all night — deterministic
+// paths from state.time, so every frame (and every screenshot) is alive
+// but reproducible. When the orchid has bloomed, silver sparkles rise
+// from the flower in a slow celebratory spiral.
+export function drawFireflies(ctx, state) {
+  const t = state.time;
+  for (let i = 0; i < 16; i++) {
+    const seed = i * 2.39996; // golden-angle spread
+    const x = 640 + Math.sin(seed * 7.1 + t * 0.23 + i) * (180 + (i % 5) * 105) + Math.sin(t * 0.9 + i * 2.7) * 14;
+    const y = 300 + Math.cos(seed * 5.3 + t * 0.31) * 120 + Math.sin(t * 1.3 + i * 1.9) * 10;
+    const pulse = 0.55 + 0.45 * Math.sin(t * 2.2 + i * 1.7);
+    ctx.fillStyle = `rgba(245,220,120,${0.16 * pulse})`;
+    ctx.beginPath(); ctx.arc(x, y, 11, 0, 7); ctx.fill();
+    ctx.fillStyle = `rgba(255,238,160,${0.9 * pulse})`;
+    ctx.beginPath(); ctx.arc(x, y, 2.6, 0, 7); ctx.fill();
+  }
+  if (state.flags.bloomed && state.scene === 'greenhouse') {
+    for (let i = 0; i < 12; i++) {
+      const rise = ((t * 26 + i * 37) % 150);
+      const x = 642 + Math.sin(i * 2.4 + t * 1.6) * (14 + rise * 0.35);
+      const y = 292 - rise;
+      const a = 1 - rise / 150;
+      ctx.fillStyle = `rgba(238,241,255,${0.75 * a})`;
+      ctx.beginPath(); ctx.arc(x, y, 2.4 + (i % 3), 0, 7); ctx.fill();
+    }
+  }
+}
+
+// Hotspot affordances: every usable thing wears gently pulsing gold
+// corner brackets, so a player (and a screenshot reader) can see at a
+// glance what can be touched. The pulse is slow and the brackets sit
+// outside the painted prop, never covering it.
+export function drawHotspotAffordances(ctx, state, scene) {
+  const pulse = 0.55 + 0.35 * Math.sin(state.time * 2.4);
+  ctx.strokeStyle = `rgba(245,220,120,${pulse})`;
+  ctx.lineWidth = 3;
+  for (const s of scene.hotspots) {
+    if (s.hidden && s.hidden(state)) continue;
+    const L = 16, x0 = s.x - 5, y0 = s.y - 5, x1 = s.x + s.w + 5, y1 = s.y + s.h + 5;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0 + L); ctx.lineTo(x0, y0); ctx.lineTo(x0 + L, y0);
+    ctx.moveTo(x1 - L, y0); ctx.lineTo(x1, y0); ctx.lineTo(x1, y0 + L);
+    ctx.moveTo(x1, y1 - L); ctx.lineTo(x1, y1); ctx.lineTo(x1 - L, y1);
+    ctx.moveTo(x0 + L, y1); ctx.lineTo(x0, y1); ctx.lineTo(x0, y1 - L);
+    ctx.stroke();
+    ctx.fillStyle = `rgba(255,238,160,${pulse})`;
+    ctx.beginPath(); ctx.arc(s.x + s.w / 2, y0 - 2, 3, 0, 7); ctx.fill();
+  }
+}
+
 export function drawFrame(ctx, state, scenes) {
   const W = 1280, H = 800;
   const scene = scenes[state.scene];
   paintScene(ctx, state, state.scene, W, H);
   if (state.scene === 'shed') drawBram(ctx, state);
+  if (state.scene === 'greenhouse') drawFireflies(ctx, state);
+  if (state.phase === 'play') drawHotspotAffordances(ctx, state, scene);
   // hotspot hover glow
   if (state.phase === 'play' && state.hover) {
     const s = state.hover;
@@ -102,6 +161,12 @@ export function drawFrame(ctx, state, scenes) {
     ctx.fillStyle = 'rgba(245,220,120,0.10)'; ctx.fill();
   }
   drawLuma(ctx, state);
+  // footstep dust, fading where Luma has just walked
+  for (const p of state.puffs) {
+    const age = (state.time - p.born) / 0.7;
+    ctx.fillStyle = `rgba(214,205,180,${0.30 * (1 - age)})`;
+    ctx.beginPath(); ctx.ellipse(p.x, p.y - age * 7, 7 + age * 9, 3.5 + age * 3, 0, 0, 7); ctx.fill();
+  }
   drawUI(ctx, state, scene);
   if (state.phase === 'title') drawTitle(ctx, state);
   if (state.phase === 'end') drawEnding(ctx, state);
@@ -198,17 +263,19 @@ function drawTitle(ctx, state) {
 }
 
 function drawEnding(ctx, state) {
-  ctx.fillStyle = 'rgba(6,12,8,0.55)'; ctx.fillRect(0, 0, 1280, 612);
+  // a lighter veil, and the text sits high and low — the bloomed orchid
+  // herself stays uncovered at centre frame, where she belongs
+  ctx.fillStyle = 'rgba(6,12,8,0.42)'; ctx.fillRect(0, 0, 1280, 612);
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#eef1ff'; ctx.font = 'bold 48px Georgia';
-  ctx.fillText('🌙 She Blooms 🌙', 640, 240);
+  ctx.fillStyle = '#eef1ff'; ctx.font = 'bold 46px Georgia';
+  ctx.fillText('🌙 She Blooms 🌙', 640, 128);
   ctx.fillStyle = '#dfe8d8'; ctx.font = '20px Georgia';
-  ctx.fillText('The Moon Orchid opens silver under firefly light, minutes before the dawn bell.', 640, 310);
-  ctx.fillText('Bram tips his cap. The moth applauds, in her way. The festival has its flower.', 640, 344);
+  ctx.fillText('The Moon Orchid opens silver under firefly light, minutes before the dawn bell.', 640, 500);
+  ctx.fillText('Bram tips his cap. The moth applauds, in her way. The festival has its flower.', 640, 532);
   ctx.fillStyle = '#f5c95e'; ctx.font = 'italic 19px Georgia';
-  ctx.fillText('The Midnight Greenhouse — fin. Thank you for playing.', 640, 420);
-  ctx.fillStyle = '#8fa88f'; ctx.font = '15px Georgia';
-  ctx.fillText('Click anywhere to wander the greenhouse again.', 640, 470);
+  ctx.fillText('The Midnight Greenhouse — fin. Thank you for playing.', 640, 572);
+  ctx.fillStyle = '#8fa88f'; ctx.font = '14px Georgia';
+  ctx.fillText('Click anywhere to wander the greenhouse again.', 640, 598);
 }
 
 function drawCursor(ctx, state) {

@@ -22,12 +22,15 @@ export function createState() {
       bramAsked: false,
       bramHelped: false,
       canFilled: false,
+      metBee: false,
+      pruned: false,
       planted: false,
       watered: false,
       bloomed: false,
     },
     taken: {},
     time: 0,
+    puffs: [], // footstep dust: {x, y, born} — walk.js spawns, render.js fades
     fireflies: [],
   };
 }

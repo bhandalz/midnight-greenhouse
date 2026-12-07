@@ -15,6 +15,12 @@ export function walkTo(state, x, y, pending, scene) {
 
 export function updateWalk(state, dt, sounds) {
   const l = state.luma;
+  // footstep dust: spawn a soft puff at her heel on each step beat
+  if (l.moving && Math.floor(l.step) !== Math.floor(l.step - dt * 11)) {
+    state.puffs.push({ x: l.x - l.face * 8, y: l.y + 2, born: state.time });
+    if (state.puffs.length > 14) state.puffs.shift();
+  }
+  state.puffs = state.puffs.filter((p) => state.time - p.born < 0.7);
   if (!l.moving) return;
   const dx = l.tx - l.x, dy = l.ty - l.y;
   const dist = Math.hypot(dx, dy);

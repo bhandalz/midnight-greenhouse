@@ -17,5 +17,6 @@ export const ITEMS = {
   seeds: { name: 'Moonseed packet', hint: 'Pale seeds that only wake at night.' },
   trowel: { name: "Bram's trowel", hint: 'Still muddy. Bram will want this back.' },
   lantern: { name: 'Firefly lantern', hint: 'Six fireflies, blinking in turns.' },
+  shears: { name: 'Pruning shears', hint: 'Bram\'s sharpest shears. Vine-bane.' },
   journal: { name: "Aunt Sable's journal", hint: 'The Moon Orchid recipe, in green ink.' },
 };

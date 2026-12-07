@@ -39,16 +39,23 @@ or serve `game/` with any static HTTP server.
 1. Read Aunt Sable's journal on the greenhouse bench for the recipe.
 2. Take the watering can, and the moonseed packet from Bram's seed crates.
 3. Find Bram's lost trowel under the fallen crate — return it, and Bram
-   (who remembers) gives you his firefly lantern.
-4. Fill the can with rain at the rooftop cistern.
-5. Back at the orchid pot: plant the moonseeds, water them, then hold the
+   (who remembers — his greetings and hints track your progress all night)
+   gives you his firefly lantern.
+4. Borrow Bram's pruning shears and cut the strangler vine choking the
+   orchid pot — she will not take a seed until it is gone.
+5. Fill the can with rain at the rooftop cistern.
+6. Back at the orchid pot: plant the moonseeds, water them, then hold the
    firefly lantern to her — she blooms before the dawn bell.
 
 ## Features
 
-- Three hand-painted canvas scenes with a walk-to-point character, hover
-  hotspot glows and a cursor label that names the verb, hotspot and item
-- An NPC, Bram the gardener, whose dialogue and state remember what you did
+- Three hand-painted canvas scenes with a walk-to-point character, pulsing
+  gold brackets on every usable hotspot, hover glows and a cursor label
+  that names the verb, hotspot and item
+- Two NPCs who react to the night: Bram the gardener, whose dialogue and
+  hints remember everything you did, and Wren the bee, who supervises
+- Living scenes — drifting fireflies, festival string lights, footstep
+  dust, a fluttering rooftop moth, and a bloom worth the whole night
 - A full inventory system with item selection, item-on-hotspot uses, and
   wrong-item responses with hints
 - Fully WebAudio-synthesised sound — footsteps, pickups, water, pages and
